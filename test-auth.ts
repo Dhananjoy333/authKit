@@ -72,14 +72,20 @@ async function testDrizzle() {
     // 3. Pass `db` and your schema tables into DrizzleAdapter
     const auth = new AuthEngine(new DrizzleAdapter(db, users, sessions));
 
-    console.log("--- Testing DrizzleAdapter ---");
-    // 4. Register a new user
-    const newUser = await auth.register(
-        "AshishBarman@example.com",
-        "Password123@",
-        { name: "Ashish", image: "https://example.com/Ashish.png" }
-    );
-    console.log("Registered via PG:", newUser);
+    // console.log("--- Testing DrizzleAdapter ---");
+    // // 4. Register a new user
+    // const newUser = await auth.register(
+    //     "AshishBarman@example.com",
+    //     "Password123@",
+    //     { name: "Ashish", image: "https://example.com/Ashish.png" }
+    // );
+    // console.log("Registered via PG:", newUser);
+
+    console.log("---Login DrizzleAdapter ---")
+    const {safe_user, sessionToken} = await auth.login("AshishBarman@example.com","Password123@")
+
+    console.log('User after login : ', safe_user)
+    console.log('sessionToken after login : ',sessionToken)
 
 
     // 4. Close the pool when the script finishes

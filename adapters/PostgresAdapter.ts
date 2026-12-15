@@ -54,4 +54,8 @@ export class PostgresAdapter implements DatabaseAdapter {
   async deleteSession(id: string): Promise<void> {
     await this.pool.query('DELETE FROM "Sessions" WHERE session_id = $1', [id]);
   }
+
+  async updateSessionExpire(hashedSessionId: string, newExpireAt: Date): Promise<void> {
+    await this.pool.query('UPDATE "Sessions" SET expire_at = $1 WHERE session_id = $2', [newExpireAt, hashedSessionId])
+  }
 }

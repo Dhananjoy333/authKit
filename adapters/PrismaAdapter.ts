@@ -5,7 +5,7 @@ export class PrismaAdapter implements DatabaseAdapter {
     private prisma: PrismaClient;
     constructor(prisma: PrismaClient) {
         this.prisma = prisma
-     }
+    }
 
     async getUserByEmail(email: string): Promise<User | null> {
         return await this.prisma.users.findUnique({ where: { email } });
@@ -47,5 +47,12 @@ export class PrismaAdapter implements DatabaseAdapter {
         await this.prisma.sessions.delete({
             where: { session_id: hashedSessionId },
         });
+    }
+
+    async updateSessionExpire(hashedSessionId: string, newExpireAt: Date): Promise<void> {
+        await this.prisma.sessions.update({
+            where: { session_id: hashedSessionId },
+            data: { expire_at: newExpireAt }
+        })
     }
 }
