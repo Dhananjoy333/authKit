@@ -19,10 +19,12 @@ export interface Session {
   expire_at: Date;
 }
 
-export interface RegisterOptions{
-  name? : string | null;
-  image? : string | null;
+export interface RegisterOptions {
+  name?: string | null;
+  image?: string | null;
 }
+
+type PublicUser = Omit<User, 'hashed_password'>
 
 export interface DatabaseAdapter {
   getUserByEmail(email: string): Promise<User | null>;
@@ -31,6 +33,37 @@ export interface DatabaseAdapter {
   createSession(hashedSessionId: string, session: Session): Promise<void>;
   getSessionById(hashedSessionId: string): Promise<Session | null>;
   deleteSession(hashedSessionId: string): Promise<void>
+  updateSessionExpire(hashedSessionId: string, newExpireAt: Date): Promise<void>
+}
+
+export const SESSION_COOKIE_NAME = "authkit_session";
+
+export function createSessionCookie(token: string, maxAgeSeconds = 60 * 60 * 24 * 30) {
+  return {
+    name: SESSION_COOKIE_NAME,
+    value: token,
+    attributes: {
+      httpOnly: true,
+      sameSite: "lax" as const,
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: maxAgeSeconds,
+    },
+  };
+}
+
+export function createBlankSessionCookie() {
+  return {
+    name: SESSION_COOKIE_NAME,
+    value: "",
+    attributes: {
+      httpOnly: true,
+      sameSite: "lax" as const,
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0, // Tells the browser to delete the cookie immediately
+    },
+  };
 }
 
 // --- Helpers ---
@@ -78,7 +111,7 @@ export class AuthEngine {
   }
 
   // returns error or user
-  async register(email: string, plainPassword: string, options?: RegisterOptions): Promise<User> {
+  async register(email: string, plainPassword: string, options?: RegisterOptions): Promise<PublicUser> {
     const user_exist = await this.adapter.getUserByEmail(email);
     if (user_exist) {
       throw new Error("USER_ALREADY_EXISTS");
@@ -94,15 +127,15 @@ export class AuthEngine {
     };
 
     await this.adapter.createUser(user.user_id, user);
-
-    return user;
+    const { hashed_password, ...safe_user } = user
+    return safe_user;
   }
 
-  // returns error or {user, sessionToken}
+  // returns error or {safe_user, sessionToken}
   async login(
     email: string,
     plainPassword: string,
-  ): Promise<{ user: User; sessionToken: string }> {
+  ): Promise<{ safe_user: PublicUser; sessionToken: string }> {
     const user = await this.adapter.getUserByEmail(email);
     if (!user) {
       throw new Error("INVALID_CREDENTIALS");
@@ -127,14 +160,15 @@ export class AuthEngine {
       expire_at: expiresAt,
     };
     await this.adapter.createSession(hashedSessionId, session)
+    const { hashed_password, ...safe_user } = user
 
-    return { user, sessionToken };
+    return { safe_user, sessionToken };
   }
 
-  //returns null or {user, session}
+  //returns null or {safe_user, session}
   async validateSession(
     rawToken: string,
-  ): Promise<{ user: User; session: Session } | null> {
+  ): Promise<{ safe_user: PublicUser; session: Session } | null> {
     const hashedSessionId = hashToken(rawToken);
     const session = await this.adapter.getSessionById(hashedSessionId)
 
@@ -146,10 +180,17 @@ export class AuthEngine {
       return null;
     }
 
+    // update expire _date
+    if (Date.now() === Math.floor(session.expire_at.getTime() / 2)) {
+      const newExpireAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 15)
+      await this.adapter.updateSessionExpire(hashedSessionId, newExpireAt)
+    }
+
     const user = await this.adapter.getUserById(session.user_id);
     if (!user) return null;
 
-    return { user, session };
+    const { hashed_password, ...safe_user } = user
+    return { safe_user, session };
   }
 
   // no return

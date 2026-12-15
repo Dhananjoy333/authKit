@@ -39,4 +39,11 @@ export class InMemoryAdapter implements DatabaseAdapter {
   async deleteSession(hashedSessionId: string) {
     this.sessionById.delete(hashedSessionId);
   }
+
+  async updateSessionExpire(hashedSessionId: string, newExpireAt: Date): Promise<void> {
+    const session = this.sessionById.get(hashedSessionId)
+    if (session) {
+      session.expire_at = newExpireAt
+    }
+  }
 }

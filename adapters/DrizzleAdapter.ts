@@ -54,4 +54,8 @@ export class DrizzleAdapter implements DatabaseAdapter {
     async deleteSession(hashedSessionId: string): Promise<void> {
         await this.db.delete(this.sessionsTable).where(eq(this.sessionsTable.session_id, hashedSessionId))
     }
+
+    async updateSessionExpire(hashedSessionId: string, newExpireAt: Date): Promise<void> {
+        await this.db.update(this.sessionsTable).set({ expire_at: newExpireAt }).where(eq(this.sessionsTable.session_id, hashedSessionId))
+    }
 }
