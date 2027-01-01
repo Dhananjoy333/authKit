@@ -10,7 +10,7 @@ export interface User {
   email: string;
   username?: string | null;
   image?: string | null;
-  hashed_password: string; // "hash.salt"
+  hashed_password?: string | null; // "hash.salt" or null for OAuth users
 }
 
 export interface Session {
@@ -137,7 +137,7 @@ export class AuthEngine {
     plainPassword: string,
   ): Promise<{ safe_user: PublicUser; sessionToken: string }> {
     const user = await this.adapter.getUserByEmail(email);
-    if (!user) {
+    if (!user || !user.hashed_password) {
       throw new Error("INVALID_CREDENTIALS");
     }
 
@@ -148,6 +148,36 @@ export class AuthEngine {
       throw new Error("INVALID_CREDENTIALS");
     }
 
+    const sessionToken = await this.createSession(user.user_id);
+    const { hashed_password, ...safe_user } = user;
+
+    return { safe_user, sessionToken };
+  }
+
+  async oauthLogin(profile: {
+    email: string;
+    name?: string | null;
+    image?: string | null;
+  }): Promise<{ safe_user: PublicUser; sessionToken: string }> {
+    let user = await this.adapter.getUserByEmail(profile.email);
+    if (!user) {                                 
+      user = {
+        user_id: crypto.randomUUID(),
+        email: profile.email,
+        username: profile.name ?? null,
+        image: profile.image ?? null,
+        hashed_password: null,
+      };
+      await this.adapter.createUser(user.user_id, user);
+    }
+
+    const sessionToken = await this.createSession(user.user_id);
+    const { hashed_password, ...safe_user } = user;
+
+    return { safe_user, sessionToken };
+  }
+
+  private async createSession(userId: string): Promise<string> {
     // 1. Create a 32-byte high-entropy session token for the client
     const sessionToken = crypto.randomBytes(32).toString("base64url");
 
@@ -156,13 +186,11 @@ export class AuthEngine {
     const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30); // 30 days
     const session: Session = {
       session_id: hashedSessionId,
-      user_id: user.user_id,
+      user_id: userId,
       expire_at: expiresAt,
     };
-    await this.adapter.createSession(hashedSessionId, session)
-    const { hashed_password, ...safe_user } = user
-
-    return { safe_user, sessionToken };
+    await this.adapter.createSession(hashedSessionId, session);
+    return sessionToken;
   }
 
   //returns null or {safe_user, session}
@@ -181,7 +209,7 @@ export class AuthEngine {
     }
 
     // update expire _date
-    if (Date.now() === Math.floor(session.expire_at.getTime() / 2)) {
+    if (Date.now() <= Math.floor(session.expire_at.getTime() / 2)) {
       const newExpireAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 15)
       await this.adapter.updateSessionExpire(hashedSessionId, newExpireAt)
     }

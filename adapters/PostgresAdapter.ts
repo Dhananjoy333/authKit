@@ -29,7 +29,7 @@ export class PostgresAdapter implements DatabaseAdapter {
       [
         id,
         user.email,
-        user.hashed_password,
+        user.hashed_password ?? null,
         user.username ?? null,
         user.image ?? null,
       ],
