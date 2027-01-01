@@ -3,7 +3,7 @@ import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
 export const users = pgTable("Users", {
     user_id: text("user_id").primaryKey(),
     email: text("email").notNull().unique(),
-    hashed_password: text("hashed_password").notNull(),
+    hashed_password: text("hashed_password"),
     username: text("username"),
     image: text("image"),
     created_at: timestamp("created_at").defaultNow().notNull(),

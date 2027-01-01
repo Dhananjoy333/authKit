@@ -31,6 +31,10 @@ export function AuthCard() {
     return () => URL.revokeObjectURL(url);
   }, [avatar]);
 
+  async function handleGoogleAuth() {
+    window.location.href = "http://localhost:3000/auth/google"
+  }
+
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -94,7 +98,7 @@ export function AuthCard() {
 
           <button type="submit" className="btn-primary">Sign In</button>
           <div className="divider"><span>or</span></div>
-          <button type="button" className="btn-google">
+          <button type="button" onClick={handleGoogleAuth} className="btn-google">
             <GoogleIcon />
             Continue with Google
           </button>
@@ -171,7 +175,7 @@ export function AuthCard() {
 
           <button type="submit" className="btn-primary">Sign Up</button>
           <div className="divider"><span>or</span></div>
-          <button type="button" className="btn-google">
+          <button type="button" onClick={handleGoogleAuth} className="btn-google">
             <GoogleIcon />
             Sign up with Google
           </button>

@@ -15,7 +15,7 @@ datasource db {
 model Users {
   user_id         String     @id @unique
   email           String     @unique
-  hashed_password String
+  hashed_password String?
   username        String?
   image           String?
   created_at      DateTime   @default(now())
