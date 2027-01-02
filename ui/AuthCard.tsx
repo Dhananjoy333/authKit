@@ -13,9 +13,9 @@ function GoogleIcon() {
 }
 
 export function AuthCard() {
-  const { login, register } = useAuth();
+  const { api, login, register } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => new URLSearchParams(window.location.search).get("error") ?? "");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [regName, setRegName] = useState("");
@@ -31,8 +31,8 @@ export function AuthCard() {
     return () => URL.revokeObjectURL(url);
   }, [avatar]);
 
-  async function handleGoogleAuth() {
-    window.location.href = "http://localhost:3000/auth/google"
+  function handleGoogleAuth() {
+    window.location.href = `${api}/auth/google`;
   }
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
@@ -163,7 +163,6 @@ export function AuthCard() {
                 id="userImage"
                 accept="image/*"
                 onChange={(e) => setAvatar(e.target.files?.[0] ?? null)}
-                required
               />
               {previewUrl && (
                 <img id="preview" src={previewUrl} alt="Image preview" style={{ display: "block" }} />
