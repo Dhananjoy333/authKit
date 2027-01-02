@@ -112,7 +112,8 @@ export class AuthEngine {
 
   // returns error or user
   async register(email: string, plainPassword: string, options?: RegisterOptions): Promise<PublicUser> {
-    const user_exist = await this.adapter.getUserByEmail(email);
+    const normalizedEmail = email.trim().toLowerCase();
+    const user_exist = await this.adapter.getUserByEmail(normalizedEmail);
     if (user_exist) {
       throw new Error("USER_ALREADY_EXISTS");
     }
@@ -120,7 +121,7 @@ export class AuthEngine {
     const { hash, salt } = await hashPassword(plainPassword);
     const user: User = {
       user_id: crypto.randomUUID(),
-      email,
+      email: normalizedEmail,
       username: options?.name ?? null,
       image: options?.image ?? null,
       hashed_password: `${hash}.${salt}`,
@@ -136,7 +137,8 @@ export class AuthEngine {
     email: string,
     plainPassword: string,
   ): Promise<{ safe_user: PublicUser; sessionToken: string }> {
-    const user = await this.adapter.getUserByEmail(email);
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await this.adapter.getUserByEmail(normalizedEmail);
     if (!user || !user.hashed_password) {
       throw new Error("INVALID_CREDENTIALS");
     }
@@ -159,11 +161,12 @@ export class AuthEngine {
     name?: string | null;
     image?: string | null;
   }): Promise<{ safe_user: PublicUser; sessionToken: string }> {
-    let user = await this.adapter.getUserByEmail(profile.email);
-    if (!user) {                                 
+    const normalizedEmail = profile.email.trim().toLowerCase();
+    let user = await this.adapter.getUserByEmail(normalizedEmail);
+    if (!user) {
       user = {
         user_id: crypto.randomUUID(),
-        email: profile.email,
+        email: normalizedEmail,
         username: profile.name ?? null,
         image: profile.image ?? null,
         hashed_password: null,
@@ -209,7 +212,7 @@ export class AuthEngine {
     }
 
     // update expire _date
-    if (Date.now() <= Math.floor(session.expire_at.getTime() / 2)) {
+    if (session.expire_at.getTime() - Date.now() < 1000 * 60 * 60 * 24 * 15) {
       const newExpireAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 15)
       await this.adapter.updateSessionExpire(hashedSessionId, newExpireAt)
     }

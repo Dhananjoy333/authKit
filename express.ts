@@ -178,7 +178,11 @@ export function authRouter(auth: AuthEngine, options?: { google?: GoogleOAuthCon
 
         const googleUser = JSON.parse(
           Buffer.from(tokenData.id_token.split(".")[1], "base64url").toString("utf8"),
-        ) as { email: string; name?: string; picture?: string };
+        ) as { email?: string; email_verified?: boolean; name?: string; picture?: string };
+
+        if (!googleUser.email || !googleUser.email_verified) {
+          return res.redirect(`${google.frontendUrl}?error=email_not_verified`);
+        }
 
         const result = await auth.oauthLogin({
           email: googleUser.email,

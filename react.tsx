@@ -16,6 +16,7 @@ export interface RegisterInput {
 
 export interface Context {
   user: User | null;
+  api: string;
   login: (email: string, password: string) => Promise<User>;
   register: ({ name, email, password, avatar }: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
@@ -68,7 +69,7 @@ export function AuthProvider({ api, children }: { api: string; children: React.R
   if (user === undefined) return null;
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, api, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
